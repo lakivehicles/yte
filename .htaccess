@@ -1,0 +1,67 @@
+# Enable PHP execution - Multiple methods for compatibility
+# For Apache with mod_php (XAMPP default)
+<IfModule mod_php.c>
+    AddHandler application/x-httpd-php .php
+    AddType application/x-httpd-php .php
+</IfModule>
+
+# For Apache with PHP-FPM (alternative)
+<IfModule mod_proxy_fcgi.c>
+    <FilesMatch "\.php$">
+        SetHandler "proxy:fcgi://127.0.0.1:9000"
+    </FilesMatch>
+</IfModule>
+
+# Ensure PHP files are executed, not downloaded
+<FilesMatch "\.php$">
+    # Force PHP execution (fallback if handlers above don't work)
+    SetHandler application/x-httpd-php
+    ForceType application/x-httpd-php
+</FilesMatch>
+
+# Prevent direct download of PHP files
+<IfModule mod_headers.c>
+    <FilesMatch "\.php$">
+        # Remove any Content-Disposition header that might force download
+        Header unset Content-Disposition
+        # Don't override Content-Type - let PHP handle it
+    </FilesMatch>
+</IfModule>
+
+# Set default directory index (index.html first, then index.php)
+DirectoryIndex index.html index.php index.htm
+
+# Default charset
+AddDefaultCharset UTF-8
+
+# Enable rewrite engine (optional - for better routing)
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    
+    # Don't rewrite if file or directory exists
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    
+    # Don't rewrite PHP files - let them be handled normally
+    RewriteCond %{REQUEST_FILENAME} !\.php$
+    
+    # If accessing root directory without a file, serve index.html
+    RewriteRule ^$ index.html [L]
+</IfModule>
+
+# Security headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>
+
+# Allow access to common file types
+<FilesMatch "\.(jpg|jpeg|png|gif|webp|css|js|json|ico|svg|woff|woff2|ttf|eot)$">
+    Require all granted
+</FilesMatch>
+
+# PHP 8.2+ compatibility - ensure proper error handling
+<IfModule mod_php.c>
+    php_flag display_errors Off
+    php_flag log_errors On
+    php_value error_log error_log
+</IfModule>
